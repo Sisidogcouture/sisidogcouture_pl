@@ -1,0 +1,1 @@
+{"name":"sisidogcouture-pl","private":true,"type":"module","scripts":{"test":"node --test"},"dependencies":{"sax":"1.6.1"}}
