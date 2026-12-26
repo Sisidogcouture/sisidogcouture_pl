@@ -65,9 +65,15 @@ html[lang=en] .atelier-copy h2{font-size:clamp(43px,4.7vw,72px)}
 @media(max-width:900px){.header-actions{gap:9px}.languages{gap:5px;font-size:11px}}
 @media(max-width:640px){.header-actions{gap:10px}.header nav{width:100%}.languages{font-size:11px}}
 
-/* Boutique: a restrained second row, shown only for non-empty subcategories. */
-.catalog-subfilters{display:flex;flex-basis:100%;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:5px 0 0;margin-top:3px}
-.subfilter{font:inherit;font-size:12px;line-height:1.4;color:var(--muted);background:transparent;border:0;border-bottom:1px solid transparent;padding:8px 0 7px;min-height:34px;text-align:left}
-.subfilter:hover{color:var(--dark)}
-.subfilter[aria-pressed=true]{color:var(--dark);border-bottom-color:var(--dark);font-weight:700}
-@media(max-width:640px){.catalog-subfilters{gap:2px 13px}.subfilter{font-size:11px;min-height:34px}}
+/* Boutique subcategories: a separate panel below the stable main toolbar. */
+.filter-expandable::after{content:"";display:inline-block;width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg);vertical-align:3px;margin-left:8px;opacity:.8}
+.filter-expandable[aria-expanded=true]::after{transform:rotate(225deg);vertical-align:0}
+.catalog-subpanel{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;background:#f6f0e9;border:1px solid var(--line);border-left:3px solid #b69a86;padding:13px 17px;margin:0 0 15px}
+.catalog-subheading{display:flex;flex-direction:column;flex:0 0 auto;gap:1px;border-right:1px solid var(--line);padding-right:22px;min-width:166px}
+.catalog-parent-name{font-size:13px;font-weight:700;color:var(--dark);line-height:1.35}
+.catalog-subhint{font-size:11px;color:var(--muted);line-height:1.35}
+.catalog-subfilters{display:flex;flex:1 1 350px;flex-wrap:wrap;align-items:center;gap:7px}
+.subfilter{font:inherit;font-size:12px;line-height:1.35;color:var(--dark);background:#fcfaf6;border:1px solid #e0d1c4;border-radius:0;padding:8px 12px;min-height:34px;text-align:left;transition:background .15s,border-color .15s}
+.subfilter:hover{background:#eee3d7;border-color:#c3ab99}
+.subfilter[aria-pressed=true]{color:var(--dark);background:#e8d9cb;border-color:#ad907d;font-weight:700}
+@media(max-width:640px){.catalog-subpanel{padding:12px;gap:9px}.catalog-subheading{border-right:0;padding:0;min-width:0;flex-basis:100%}.catalog-subfilters{flex-basis:100%;gap:6px}.subfilter{font-size:11px;padding:8px 10px;min-height:36px}.filter-expandable::after{margin-left:6px}}
