@@ -1,0 +1,27 @@
+name: Test Shoper XML
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test polaczenia XML
+        env:
+          SHOPER_FEED_URL: ${{ secrets.SHOPER_FEED_URL }}
+        run: |
+          status=$(curl --silent --proto '=https' \
+            --max-time 60 --max-filesize 8000000 \
+            -o /tmp/feed.xml \
+            -w "%{http_code}" "$SHOPER_FEED_URL")
+
+          echo "HTTP STATUS: $status"
+
+          if [ "$status" != "200" ]; then
+            exit 1
+          fi
+
+          python3 -c "import xml.etree.ElementTree as ET; r=ET.parse('/tmp/feed.xml').getroot(); print('XML poprawny, format:', r.tag)"
