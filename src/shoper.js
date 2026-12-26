@@ -1,4 +1,4 @@
-const ORIGIN = 'https://sisidogcouture.com';
+const ORIGIN = 'https://sklep735093.shoparena.pl';
 const BASE = ORIGIN + '/webapi/rest/';
 const timeout = () => AbortSignal.timeout(12000);
 class ShoperError extends Error {
