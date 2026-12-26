@@ -21,7 +21,7 @@ try{
  let previous=null;
  try{previous=JSON.parse(await readFile(output,'utf8'))}catch{}
  const now=Date.now();
- if(previous&&JSON.stringify(previous.products)===safe&&Number.isFinite(Date.parse(previous.updatedAt))&&now-Date.parse(previous.updatedAt)<24*60*60*1000){
+ if(previous&&JSON.stringify(previous.products)===safe&&Number.isFinite(Date.parse(previous.updatedAt))&&previous.updatedAt.slice(0,10)===new Date(now).toISOString().slice(0,10)){
   console.log('No catalogue change');process.exit(0);
  }
  const content=JSON.stringify({updatedAt:new Date(now).toISOString(),products},null,2)+'\n';
