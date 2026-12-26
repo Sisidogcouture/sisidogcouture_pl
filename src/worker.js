@@ -35,14 +35,17 @@ export default {async fetch(request,env,ctx){
  if(url.pathname!=='/api/catalog'){if(url.pathname.startsWith('/api/'))return json({error:'Not found'},404);return env.ASSETS.fetch(request)}
  if(request.method!=='GET')return json({error:'Method not allowed'},405);
  const lang=url.searchParams.get('lang')||'pl';if(!['pl','en'].includes(lang))return json({error:'Unsupported language'},400);
- const source=safeUrl(lang==='en'?env.SHOPER_FEED_URL_EN:env.SHOPER_FEED_URL);if(!source)return json({error:'Catalog not configured'},503);
- const key=new Request(url.origin+'/api/catalog?lang='+lang);
+ // GitHub Actions supplies an already-normalized static catalog.
+ // This route never contacts Shoper and never exposes the feed URL.
  try{
-  const cache=globalThis.caches?.default;const existing=await cache?.match(key);if(existing)return existing;
-  const res=await fetch(source,{headers:{Accept:'application/rss+xml, application/xml, text/xml'},redirect:'error',signal:AbortSignal.timeout(12000)});
-  if(!res.ok||Number(res.headers.get('content-length'))>8_000_000)throw Error('Feed unavailable');
-  const xml=await res.text();const products=parseFeed(xml,Date.now(),lang==='en'?'EUR':'PLN');
-  const out=json({updatedAt:new Date().toISOString(),products},200,'public, max-age=300');
-  if(cache)ctx.waitUntil(cache.put(key,out.clone()).catch(()=>{}));return out;
+  if(!env.ASSETS)return json({error:'Catalog not configured'},503);
+  const assetUrl=new URL('/catalog-'+lang+'.json',url.origin);
+  const res=await env.ASSETS.fetch(new Request(assetUrl,{method:'GET',headers:{Accept:'application/json'}}));
+  if(!res.ok)return json({error:'Catalog not configured'},503);
+  const data=await res.json();
+  if(!Array.isArray(data?.products)||!Number.isFinite(Date.parse(data.updatedAt)))return json({error:'Catalog unavailable'},503);
+  const age=Date.now()-Date.parse(data.updatedAt);
+  if(age>48*60*60*1000||age< -5*60*1000)return json({error:'Catalog unavailable'},503);
+  return json({updatedAt:data.updatedAt,products:data.products},200,'public, max-age=60');
  }catch{return json({error:'Catalog unavailable'},503)}
 }};

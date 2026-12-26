@@ -1,6 +1,14 @@
 import sax from 'sax';
 const HOSTS=new Set(['sisidogcouture.com','www.sisidogcouture.com','sklep735093.shoparena.pl']);
 export function safeUrl(value){try{const u=new URL(value);return u.protocol==='https:'&&HOSTS.has(u.hostname)&&!u.username&&!u.password&&!u.port?u.href:null}catch{return null}}
+// Never publish feed query parameters, fragments, integration or admin URLs.
+function publicLink(value,product=false){
+ const u=safeUrl(value);if(!u)return null;
+ const parsed=new URL(u);
+ if(product&&!/\/p\//i.test(parsed.pathname))return null;
+ if(/\/(?:console|admin|webapi)(?:\/|$)/i.test(parsed.pathname))return null;
+ parsed.search='';parsed.hash='';return parsed.href;
+}
 const normalize=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
 function category(title, type){const t=normalize(title+' '+type);if(/bluz.*do noszenia|hoodie.*(?:carry|carrying)/.test(t))return 'Dla opiekunów';if(/nosidl|sl(?:i|y)ng|noszen|carrier/.test(t)){if(/kot|cat/.test(t))return 'Nosidła dla kotów';if(/psa|psow|pies|psie|dog/.test(t))return 'Nosidła dla psów'}if(/bluz|sukien|kombinezon|ubrank|swetr|hoodie|dress|dog clothing|dog suit|dog top/.test(t))return 'Ubranka dla psów';return 'Pozostałe'}
 const avail=v=>({'in stock':'in_stock','out of stock':'out_of_stock','preorder':'preorder','backorder':'backorder'}[normalize(v).trim().replace(/_/g,' ')]||'unknown');
@@ -11,12 +19,23 @@ export function parseFeed(xml, now=Date.now(),currency='PLN'){
  const parser=sax.parser(true,{xmlns:true,trim:false,normalize:false}), groups=new Map(), stack=[];
  let fields=null, root=null,count=0;
  const allowed=new Set(['id','title','link','image_link','price','sale_price','sale_price_effective_date','availability','product_type','item_group_id']);
- function add(){count++;if(count>10000)throw Error('Catalog too large');const f=fields;const title=f.title?.trim(),url=safeUrl(f.link?.trim()),image=safeUrl(f.image_link?.trim());if(!title||!url)return;
+ function add(){count++;if(count>10000)throw Error('Catalog too large');const f=fields;const title=f.title?.trim(),url=publicLink(f.link?.trim(),true),image=publicLink(f.image_link?.trim());if(!title||!url)return;
   const price=validSale(f,now,currency), availability=avail(f.availability);const item={title:title.slice(0,350),url,image,price,currency,availability,category:category(title,f.product_type),fromPrice:false};const canonical=new URL(url);canonical.search='';canonical.hash='';const group=canonical.href;
   const old=groups.get(group);if(!old){groups.set(group,item);return}const prices=[old.price,price].filter(Number.isFinite);const from=old.fromPrice||prices.length===2&&prices[0]!==prices[1];old.price=prices.length?Math.min(...prices):null;old.fromPrice=from;const order={in_stock:4,preorder:3,backorder:2,unknown:1,out_of_stock:0};if(order[availability]>order[old.availability])old.availability=availability;
  }
- parser.onopentag=node=>{const name=node.local.toLowerCase();if(!root)root=name;if(name==='item'&&fields===null)fields={};stack.push({name,text:''})};
- function append(t){if(fields&&stack.length&&allowed.has(stack.at(-1).name)){const n=stack.at(-1);n.text=(n.text+t).slice(0,4000)}}
- parser.ontext=append;parser.oncdata=append;parser.onclosetag=()=>{const n=stack.pop();if(!n||!fields)return;if(n.name==='item'){add();fields=null}else if(allowed.has(n.name)&&n.text.trim()){fields[n.name]=n.text.trim()}};
- parser.write(xml).close();if(root!=='rss')throw Error('Not Google RSS feed');if(count>0&&!groups.size)throw Error('No matching items');return [...groups.values()];
+ parser.onopentag=node=>{
+ const name=node.local.toLowerCase();
+ if(!root)root=name;
+ const itemName=root==='feed'?'entry':'item';
+ if(name===itemName&&fields===null)fields={};
+ const attr=k=>Object.values(node.attributes).find(a=>a.local===k)?.value;
+ const direct=fields&&stack.at(-1)?.name===itemName;
+ const atomLink=direct&&name==='link'&&node.uri==='http://www.w3.org/2005/Atom';
+ let text='';
+ if(atomLink&&(!attr('rel')||attr('rel')==='alternate'))text=attr('href')||'';
+ stack.push({name,text,direct,skip:atomLink&&!!attr('rel')&&attr('rel')!=='alternate'});
+};
+ function append(t){if(fields&&stack.length&&stack.at(-1).direct&&!stack.at(-1).skip&&allowed.has(stack.at(-1).name)){const n=stack.at(-1);n.text=(n.text+t).slice(0,4000)}}
+ parser.ontext=append;parser.oncdata=append;parser.onclosetag=()=>{const n=stack.pop();if(!n||!fields)return;if(n.name===(root==='feed'?'entry':'item')){add();fields=null}else if(n.direct&&!n.skip&&allowed.has(n.name)&&n.text.trim()){fields[n.name]=n.text.trim()}};
+ parser.write(xml).close();if(!['rss','feed'].includes(root))throw Error('Not Google RSS or Atom feed');if(count>0&&!groups.size)throw Error('No matching items');return [...groups.values()];
 }
