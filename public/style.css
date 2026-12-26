@@ -64,3 +64,10 @@ footer>a{font-size:.82rem}
 html[lang=en] .atelier-copy h2{font-size:clamp(43px,4.7vw,72px)}
 @media(max-width:900px){.header-actions{gap:9px}.languages{gap:5px;font-size:11px}}
 @media(max-width:640px){.header-actions{gap:10px}.header nav{width:100%}.languages{font-size:11px}}
+
+/* Boutique: a restrained second row, shown only for non-empty subcategories. */
+.catalog-subfilters{display:flex;flex-basis:100%;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:5px 0 0;margin-top:3px}
+.subfilter{font:inherit;font-size:12px;line-height:1.4;color:var(--muted);background:transparent;border:0;border-bottom:1px solid transparent;padding:8px 0 7px;min-height:34px;text-align:left}
+.subfilter:hover{color:var(--dark)}
+.subfilter[aria-pressed=true]{color:var(--dark);border-bottom-color:var(--dark);font-weight:700}
+@media(max-width:640px){.catalog-subfilters{gap:2px 13px}.subfilter{font-size:11px;min-height:34px}}
